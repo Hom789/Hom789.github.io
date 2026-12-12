@@ -372,7 +372,7 @@ function spawnRain(){
 function schedRain(){setTimeout(()=>{if($('game').classList.contains('on'))spawnRain();schedRain()},150000+Math.random()*150000)}
 
 const DB_URL='https://clicker-apple-default-rtdb.firebaseio.com';
-const ADMIN_IDS=[];
+const ADMIN_IDS=["5tdgrvmdmxkxdriu"];
 const isAdmin=()=>ADMIN_IDS.includes(s.id);
 if(!s.id)s.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const NICK_RE=/^[A-Za-zА-Яа-яЁё0-9_-]{2,16}$/;
