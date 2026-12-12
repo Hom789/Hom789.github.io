@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14231a">
+<title>Яблочный кликер 2</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden}
+body{--bg:linear-gradient(#81d4fa,#c5e1a5 60%,#7cb342);--tx:#1b3a1b;--card:rgba(255,255,255,.78);--bar:rgba(255,255,255,.6);--nav:#fff;--ac:#43a047;--ac2:#e65100;
+ font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);touch-action:manipulation}
+body[data-theme=light]{--bg:linear-gradient(#fafafa,#e8eaf6);--tx:#222;--card:#fff;--bar:#fff;--nav:#fff;--ac:#e53935}
+body[data-theme=dark]{--bg:linear-gradient(#1c2b33,#2e4a3a);--tx:#fff;--card:rgba(255,255,255,.13);--bar:rgba(0,0,0,.3);--nav:#0f1a14;--ac:#43a047;--ac2:#ffd54f}
+body[data-theme=sunset]{--bg:linear-gradient(#ff9a8b,#ffd180);--tx:#4a1c0a;--card:rgba(255,255,255,.66);--bar:rgba(255,255,255,.45);--nav:#fff3e0;--ac:#ef6c00}
+#fall{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#fall span{position:absolute;top:-50px;opacity:.4;animation:fallA linear infinite}
+@keyframes fallA{to{transform:translateY(115vh) rotate(360deg)}}
+#top{position:relative;z-index:2;padding:10px 14px;text-align:center;background:var(--bar);box-shadow:0 2px 8px #0002}
+#gear{position:absolute;right:6px;top:6px;background:none;border:0;font-size:26px;padding:6px}
+#score{font-size:34px;font-weight:800}
+#info{font-size:13px;opacity:.85}
+#boost{font-size:13px;color:var(--ac2);font-weight:700;height:16px}
+.tab{display:none;position:absolute;z-index:1;top:92px;bottom:64px;left:0;right:0;overflow-y:auto;padding:10px;max-width:560px;margin:auto}
+.tab.on{display:block}
+#game{text-align:center}
+#apple{font-size:150px;display:inline-block;margin-top:30px;transition:transform .06s;line-height:1.1;filter:drop-shadow(0 10px 8px #0004)}
+#apple:active{transform:scale(.88)}
+#hint{opacity:.7;font-size:13px}
+.card{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 2px 6px #0002}
+.card small{opacity:.8}
+.card button{background:var(--ac);border:0;color:#fff;border-radius:10px;padding:10px 12px;font-size:15px;min-width:92px;font-weight:600}
+.card button:disabled{background:#9e9e9e;opacity:.7}
+.card button.use{background:#1e88e5}
+.card button.on{background:#f9a825}
+.card button.off{background:#9e9e9e}
+.done{border:2px solid #f9a825}
+h3{margin:14px 4px 4px}
+#nav{position:absolute;z-index:3;bottom:0;left:0;right:0;height:64px;display:flex;background:var(--nav);box-shadow:0 -2px 8px #0002}
+#nav div{flex:1;text-align:center;padding-top:8px;font-size:12px;opacity:.6}
+#nav div span{display:block;font-size:24px}
+#nav div.on{opacity:1;color:var(--ac);font-weight:700}
+.pop{position:fixed;color:#ff6f00;text-shadow:0 1px 3px #fff9;font-weight:800;font-size:24px;pointer-events:none;animation:up .8s forwards;z-index:5}
+.pop.crit{color:#e53935;font-size:34px}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+#gold{position:fixed;font-size:64px;z-index:6;display:none;animation:fl 1s infinite alternate}
+@keyframes fl{to{transform:scale(1.2) rotate(12deg)}}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90%;text-align:center}
+button.small{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;margin:6px}
+#nickbox{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:center;justify-content:center}
+#nickbox div{background:var(--nav);color:var(--tx);padding:22px;border-radius:16px;width:85%;max-width:360px;text-align:center}
+#nickbox input{width:100%;padding:12px;font-size:18px;border-radius:10px;border:1px solid #aaa;color:#222;margin:12px 0;text-align:center;user-select:text}
+#nickbox button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px}
+.me{border:2px solid var(--ac)}.rank{width:34px;font-weight:800;font-size:18px}.nm{flex:1;text-align:left}
+</style></head><body>
+<div id="fall"></div>
+<div id="top"><button id="gear">⚙️</button><div id="score"></div><div id="info"></div><div id="boost"></div></div>
+
+<div id="game" class="tab on">
+  <div id="apple">🍎</div>
+  <div id="hint">Тапай по яблоку! Лови золотые яблоки ✨</div>
+</div>
+<div id="shop" class="tab"></div>
+<div id="skins" class="tab"></div>
+<div id="ach" class="tab"></div>
+<div id="lb" class="tab"></div>
+<div id="set" class="tab"></div>
+<div id="nickbox"><div><h3>Как тебя зовут?</h3><small>Ник увидят другие игроки. Он должен быть уникальным, сменить его можно будет только один раз.</small><input id="nickin" maxlength="16" placeholder="Твой ник"><br><button id="nickok">Играть</button> <button id="nickcancel" style="background:#888;margin-left:6px">Отмена</button></div></div>
+
+<div id="gold">🌟</div><div id="toast"></div>
+<div id="nav">
+  <div data-t="game" class="on"><span>🍎</span>Игра</div>
+  <div data-t="shop"><span>🛒</span>Магазин</div>
+  <div data-t="skins"><span>🎨</span>Скины</div>
+  <div data-t="ach"><span>🏆</span>Награды</div>
+  <div data-t="lb"><span>🏅</span>Топ</div>
+</div>
+
+<script>
+const UPG=[
+ {id:'click',n:'👆 Сила клика ×2',d:'Яблок за клик в 2 раза больше',b:50,m:3},
+ {id:'crit',n:'💥 Крит-клик',d:'+5% шанс удара ×5 (макс. 50%)',b:300,m:2.2,max:10},
+ {id:'tree',n:'🌳 Яблоня',d:'+5 яблок/сек',b:2000,m:2},
+ {id:'auto',n:'🤖 Автокликер',d:'+1 авто-клик/сек (учитывает силу клика)',b:10000,m:2.5},
+ {id:'farm',n:'🚜 Ферма',d:'+50 яблок/сек',b:50000,m:2.2},
+ {id:'fact',n:'🏭 Фабрика сока',d:'+500 яблок/сек',b:500000,m:2.3},
+ {id:'gold',n:'🌟 Золотой магнит',d:'Золотые яблоки появляются чаще и дают больше',b:5000,m:2.6,max:10}
+];
+const SKINS=[['🍎','Красное',0],['🍏','Зелёное',1000],['🍊','Апельсин',5000],['🍑','Персик',25000],['🍉','Арбуз',100000],['🍕','Пицца',500000],['🍩','Пончик',2000000],['💎','Алмаз',10000000]];
+const ACH=[
+ ['Первые 100 кликов',s=>s.clicks>=100],['1 000 кликов',s=>s.clicks>=1000],['10 000 кликов',s=>s.clicks>=1e4],
+ ['Накопить 1 000 🍎',s=>s.total>=1e3],['Накопить 1 млн 🍎',s=>s.total>=1e6],['Накопить 1 млрд 🍎',s=>s.total>=1e9],
+ ['Купить 10 улучшений',s=>s.bought>=10],['Купить 50 улучшений',s=>s.bought>=50],
+ ['Собрать 5 золотых яблок',s=>s.golds>=5],['Собрать все скины',s=>s.skins.length>=SKINS.length]
+];
+const KEY='appleSave2';
+const def={apples:0,total:0,clicks:0,bought:0,golds:0,lvl:{},skins:['🍎'],skin:'🍎',ach:[],boostUntil:0,last:Date.now()};
+let s=Object.assign({},def,JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('appleSave')&&'null'||'null')||{});
+s.lvl=Object.assign({},s.lvl);UPG.forEach(u=>s.lvl[u.id]=s.lvl[u.id]||0);
+const old=JSON.parse(localStorage.getItem('appleSave')||'null');
+if(!localStorage.getItem(KEY)&&old){s.apples=old.apples;Object.assign(s.lvl,old.lvl);}
+
+s.set=Object.assign({theme:'fresh',vib:true,pops:true,bg:true,snd:false},s.set||{});s.nickChanges=s.nickChanges||0;
+const L=id=>s.lvl[id];
+const boosted=()=>Date.now()<s.boostUntil;
+const mult=()=>(1+0.1*(s.skins.length-1))*(1+0.05*s.ach.length)*(boosted()?2:1);
+const perClick=()=>Math.pow(2,L('click'))*mult();
+const perSec=()=>(L('auto')*Math.pow(2,L('click'))+L('tree')*5+L('farm')*50+L('fact')*500)*mult();
+const critCh=()=>Math.min(.5,.05*L('crit'));
+const cost=u=>Math.floor(u.b*Math.pow(u.m,L(u.id)));
+const fmt=n=>{n=Math.floor(n);const t=[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];if(n<1e4)return n;for(const[v,l]of t)if(n>=v)return(n/v).toFixed(2)+l;return n};
+const $=id=>document.getElementById(id);
+function save(){if(window.resetting)return;s.last=Date.now();localStorage.setItem(KEY,JSON.stringify(s))}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)}
+function add(n){s.apples+=n;s.total+=n}
+
+const off=Math.min((Date.now()-s.last)/1000,7200);
+if(off>30&&perSec()>0){const g=perSec()*off*0.5;add(g);setTimeout(()=>toast('Пока тебя не было: +'+fmt(g)+' 🍎'),500)}
+
+function buildShop(){
+ let h='<h3>Улучшения</h3>';
+ UPG.forEach(u=>h+=`<div class="card"><div><b>${u.n}</b> <span id="lv_${u.id}"></span><br><small>${u.d}</small></div><button id="b_${u.id}"></button></div>`);
+ h+='<h3>Бонусы</h3><div class="card"><div><b>🧃 Яблочный сок</b><br><small>Весь доход ×2 на 60 секунд</small></div><button id="b_juice"></button></div>';
+ h+='<div class="card"><div><b>🎁 Мешок яблок</b><br><small>Мгновенно получить 2 минуты дохода (мин. 500)</small></div><button id="b_bag"></button></div>';
+ 
+ $('shop').innerHTML=h;
+ UPG.forEach(u=>$('b_'+u.id).onclick=()=>{const c=cost(u);if(s.apples>=c&&!(u.max&&L(u.id)>=u.max)){s.apples-=c;s.lvl[u.id]++;s.bought++;save();update()}});
+ $('b_juice').onclick=()=>{if(s.apples>=JC()){s.apples-=JC();s.boostUntil=Math.max(Date.now(),s.boostUntil)+60000;save();update()}};
+ $('b_bag').onclick=()=>{if(s.apples>=BC()){s.apples-=BC();add(Math.max(500,perSec()*120));toast('Мешок получен!');save();update()}};
+ 
+}
+const JC=()=>Math.max(5000,Math.floor(perSec()*60));
+const BC=()=>Math.max(1000,Math.floor(perSec()*240));
+function buildSkins(){
+ let h='<h3>Скины яблока</h3><small>Каждый скин: +10% ко всему доходу</small>';
+ SKINS.forEach(([e,n,c],i)=>h+=`<div class="card"><div style="font-size:34px">${e}</div><div style="flex:1"><b>${n}</b></div><button id="s_${i}"></button></div>`);
+ $('skins').innerHTML=h;
+ SKINS.forEach(([e,n,c],i)=>$('s_'+i).onclick=()=>{
+   if(s.skins.includes(e)){s.skin=e}
+   else if(s.apples>=c){s.apples-=c;s.skins.push(e);s.skin=e;s.bought++}
+   save();update()});
+}
+function buildAch(){
+ $('ach').innerHTML='<h3>Достижения</h3><small>Каждое даёт +5% ко всему доходу</small>'+ACH.map((a,i)=>`<div class="card" id="a_${i}"><b>${a[0]}</b><span></span></div>`).join('');
+}
+function update(){
+ ACH.forEach((a,i)=>{if(!s.ach.includes(i)&&a[1](s)){s.ach.push(i);toast('🏆 '+a[0]+' (+5% дохода)')}});
+ $('score').textContent=s.skin+' '+fmt(s.apples)+' 🍎';
+ $('info').textContent='За клик: '+fmt(perClick())+' | В сек: '+fmt(perSec())+' | Множитель: ×'+mult().toFixed(2);
+ $('apple').textContent=s.skin;
+ $('boost').textContent=boosted()?'🧃 Буст ×2: '+Math.ceil((s.boostUntil-Date.now())/1000)+' с':'';
+ UPG.forEach(u=>{const c=cost(u),mx=u.max&&L(u.id)>=u.max,b=$('b_'+u.id);
+  $('lv_'+u.id).textContent='(ур. '+L(u.id)+(u.max?'/'+u.max:'')+')';
+  b.textContent=mx?'МАКС':fmt(c)+' 🍎';b.disabled=mx||s.apples<c});
+ $('b_juice').textContent=fmt(JC())+' 🍎';$('b_juice').disabled=s.apples<JC();
+ $('b_bag').textContent=fmt(BC())+' 🍎';$('b_bag').disabled=s.apples<BC();
+ SKINS.forEach(([e,n,c],i)=>{const b=$('s_'+i),own=s.skins.includes(e);
+  b.className=own?(s.skin===e?'on':'use'):'';b.textContent=own?(s.skin===e?'Выбран':'Выбрать'):fmt(c)+' 🍎';b.disabled=!own&&s.apples<c});
+ ACH.forEach((a,i)=>{const d=s.ach.includes(i),e=$('a_'+i);e.className='card'+(d?' done':'');e.lastChild.textContent=d?'✅':'🔒'});
+}
+function pop(x,y,t,c){const p=document.createElement('div');p.className='pop'+(c?' crit':'');p.textContent=t;p.style.left=(x-20)+'px';p.style.top=(y-40)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),800)}
+$('apple').addEventListener('pointerdown',e=>{
+ let g=perClick(),c=Math.random()<critCh();if(c)g*=5;
+ add(g);s.clicks++;if(s.set.pops)pop(e.clientX,e.clientY,(c?'💥 ':'+')+fmt(g),c);if(s.set.snd)beep(c?880:520);
+ if(s.set.vib&&navigator.vibrate)navigator.vibrate(c?30:8);update();
+});
+function showTab(t){document.querySelectorAll('.tab,#nav div').forEach(x=>x.classList.remove('on'));$(t).classList.add('on');const n=document.querySelector('#nav div[data-t='+t+']');if(n)n.classList.add('on');if(t==='set')buildSettings();update();if(t==='lb')loadLB()}
+document.querySelectorAll('#nav div').forEach(d=>d.onclick=()=>showTab(d.dataset.t));
+$('gear').onclick=()=>showTab('set');
+
+function spawnGold(){
+ const g=$('gold');g.style.left=(10+Math.random()*70)+'vw';g.style.top=(20+Math.random()*50)+'vh';g.style.display='block';
+ const hide=setTimeout(()=>g.style.display='none',8000);
+ g.onpointerdown=()=>{clearTimeout(hide);g.style.display='none';
+  const r=Math.max(200,perSec()*40+perClick()*30)*(1+0.3*L('gold'));
+  add(r);s.golds++;toast('🌟 Золотое яблоко: +'+fmt(r)+' 🍎');save();update()};
+}
+function schedGold(){setTimeout(()=>{if($('game').classList.contains('on'))spawnGold();schedGold()},(60000-L('gold')*4000)*(0.6+Math.random()*0.8))}
+
+
+const DB_URL='https://clicker-apple-default-rtdb.firebaseio.com';
+if(!s.id)s.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const NICK_RE=/^[A-Za-zА-Яа-яЁё0-9_-]{2,16}$/;
+const nkey=n=>encodeURIComponent(n.toLowerCase());
+let nickForced=false;
+async function reserveNick(n){
+ if(!DB_URL)return 'ok';
+ try{
+  const u=DB_URL+'/nicks/'+nkey(n)+'.json';
+  const cur=await(await fetch(u)).json();
+  if(cur&&cur!==s.id)return 'taken';
+  await fetch(u,{method:'PUT',body:JSON.stringify(s.id)});
+  const chk=await(await fetch(u)).json();
+  return chk===s.id?'ok':'taken';
+ }catch(e){return 'err'}
+}
+async function releaseNick(n){
+ if(!DB_URL||!n)return;
+ try{const u=DB_URL+'/nicks/'+nkey(n)+'.json';const cur=await(await fetch(u)).json();if(cur===s.id)await fetch(u,{method:'DELETE'})}catch(e){}
+}
+function askNick(forced){
+ nickForced=!!forced;
+ $('nickbox').style.display='flex';$('nickin').value=s.nick||'';
+ $('nickcancel').style.display=(s.nick&&!forced)?'inline-block':'none';
+ $('nickcancel').onclick=()=>$('nickbox').style.display='none';
+ $('nickok').onclick=async()=>{
+  const v=$('nickin').value.trim();
+  if(!NICK_RE.test(v)){toast('Ник: 2–16 символов, буквы, цифры, _ и -');return}
+  if(v===s.nick){$('nickbox').style.display='none';return}
+  $('nickok').disabled=true;const r=await reserveNick(v);$('nickok').disabled=false;
+  if(r==='taken'){toast('Такой ник уже занят, выбери другой');return}
+  if(r==='err'){toast('Нет связи с сервером, попробуй позже');return}
+  const old=s.nick;
+  if(old&&!nickForced){s.nickChanges++;releaseNick(old)}
+  s.nick=v;$('nickbox').style.display='none';save();pushScore();
+  if($('lb').classList.contains('on'))loadLB();if($('set').classList.contains('on'))buildSettings();
+ };
+}
+function pushScore(){
+ if(!DB_URL||!s.nick)return;
+ fetch(DB_URL+'/players/'+s.id+'.json',{method:'PUT',body:JSON.stringify({nick:s.nick,score:Math.floor(s.total),seen:Date.now()})}).catch(()=>{});
+}
+function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<2)return 'онлайн';if(m<60)return m+' мин назад';const h=Math.floor(m/60);if(h<24)return h+' ч назад';return Math.floor(h/24)+' дн назад'}
+async function loadLB(){
+ const box=$('lb');box.innerHTML='<h3>Таблица лидеров</h3><div id="lbl">Загрузка…</div>';
+ 
+ let list=[];
+ if(DB_URL){
+  pushScore();
+  try{const r=await fetch(DB_URL+'/players.json');const o=await r.json()||{};list=Object.keys(o).map(k=>Object.assign({id:k},o[k]))}
+  catch(e){$('lbl').textContent='Нет связи с сервером';return}
+ }else{
+  list=[{id:s.id,nick:s.nick,score:Math.floor(s.total),seen:Date.now()}];
+ }
+ list.sort((a,b)=>b.score-a.score);
+ const w=$('lbl');w.textContent='';
+ if(!DB_URL){const n=document.createElement('small');n.textContent='Онлайн-таблица не подключена: виден только ты.';w.appendChild(n)}
+ list.slice(0,50).forEach((p,i)=>{
+  const c=document.createElement('div');c.className='card'+(p.id===s.id?' me':'');
+  const r=document.createElement('div');r.className='rank';r.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1);
+  const nm=document.createElement('div');nm.className='nm';
+  const b=document.createElement('b');b.textContent=String(p.nick||'?').slice(0,16);
+  const sm=document.createElement('small');sm.textContent=' · '+ago(p.seen||0);
+  nm.appendChild(b);nm.appendChild(document.createElement('br'));nm.appendChild(sm);
+  const sc=document.createElement('div');sc.textContent=fmt(p.score||0)+' 🍎';
+  c.append(r,nm,sc);w.appendChild(c);
+ });
+}
+(async()=>{if(!s.nick){askNick();return}
+ if(DB_URL){const r=await reserveNick(s.nick);if(r==='taken'){toast('Твой ник уже занят другим игроком. Выбери новый');askNick(true)}}})();
+setInterval(pushScore,30000);
+
+const TH=[['fresh','🌿 Свежая'],['light','☀️ Светлая'],['dark','🌙 Тёмная'],['sunset','🌇 Закат']];
+function applySet(){document.body.dataset.theme=s.set.theme;$('fall').style.display=s.set.bg?'block':'none'}
+function buildFall(){const f=$('fall'),em=['🍎','🍏','🍃','🍎'];for(let i=0;i<12;i++){const e=document.createElement('span');e.textContent=em[i%4];e.style.left=(Math.random()*95)+'vw';e.style.fontSize=(18+Math.random()*18)+'px';e.style.animationDuration=(9+Math.random()*9)+'s';e.style.animationDelay=(-Math.random()*14)+'s';f.appendChild(e)}}
+let AC;function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.06)}catch(e){}}
+function buildSettings(){
+ const b=$('set');b.textContent='';
+ const hd=document.createElement('h3');hd.textContent='⚙️ Настройки';b.appendChild(hd);
+ const row=(t,sub)=>{const c=document.createElement('div');c.className='card';const d=document.createElement('div');const bb=document.createElement('b');bb.textContent=t;d.appendChild(bb);if(sub){d.appendChild(document.createElement('br'));const sm=document.createElement('small');sm.textContent=sub;d.appendChild(sm)}c.appendChild(d);b.appendChild(c);return c};
+ const btn=(c,t,fn,cls)=>{const x=document.createElement('button');x.textContent=t;if(cls)x.className=cls;x.onclick=fn;c.appendChild(x);return x};
+ const tc=row('Тема оформления');tc.style.flexWrap='wrap';
+ TH.forEach(([k,n])=>btn(tc,n,()=>{s.set.theme=k;applySet();save();buildSettings()},s.set.theme===k?'on':'use'));
+ [['vib','📳 Вибрация','Отклик при тапе'],['pops','✨ Всплывающие числа','Цифры над пальцем при клике'],['bg','🍃 Фон с яблоками','Падающие яблоки на заднем плане'],['snd','🔊 Звук тапа','Короткий щелчок']].forEach(([k,t,sub])=>{
+  const c=row(t,sub);btn(c,s.set[k]?'Вкл':'Выкл',()=>{s.set[k]=!s.set[k];applySet();save();buildSettings()},s.set[k]?'':'off')});
+ const can=s.nickChanges<1;
+ const nc=row('Ник: '+(s.nick||'—'),can?'Сменить можно один раз':'Смена ника уже использована');
+ if(can&&s.nick)btn(nc,'Сменить',()=>askNick());
+ const rc=row('Сбросить игру','Удалит прогресс, скины и ник из таблицы');
+ btn(rc,'Сброс',async()=>{if(!confirm('Удалить весь прогресс?'))return;window.resetting=true;
+  try{await releaseNick(s.nick);if(DB_URL)await fetch(DB_URL+'/players/'+s.id+'.json',{method:'DELETE'})}catch(e){}
+  localStorage.removeItem(KEY);localStorage.removeItem('appleSave');location.reload()},'off').style.background='#c62828';
+ const v=document.createElement('small');v.textContent='Версия 2.1';v.style.opacity='.6';b.appendChild(v);
+}
+
+applySet();buildFall();buildShop();buildSkins();buildAch();update();schedGold();
+let lt=Date.now();setInterval(()=>{const n=Date.now(),dt=Math.min((n-lt)/1000,5);lt=n;const r=perSec();if(r>0)add(r*dt);update()},100);
+setInterval(save,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+</script></body></html>
